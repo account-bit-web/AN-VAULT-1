@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14110F" />
+  <title>AN VAULT — Analog-Synth & Architectural Blueprint Studio</title>
+
+  <!-- Fonts: Fraunces, Space Grotesk, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =================================================================
+       1. DESIGN TOKENS — AN VAULT Blueprint & Analog Synth
+       ================================================================= */
+    :root {
+      --vault-bg: #14110F;
+      --vault-surface: #1D1815;
+      --vault-glass: rgba(29, 24, 21, 0.76);
+      --vault-ink: #F5EFE6;
+      --vault-muted: #B8AEA2;
+      --vault-brass: #E6B15C;
+      --vault-coral: #E86A4A;
+      --vault-cyan: #38BDF8;
+      --vault-grid: rgba(230, 177, 92, 0.085);
+      --vault-grid-major: rgba(230, 177, 92, 0.17);
+      --vault-border: rgba(230, 177, 92, 0.24);
+      --vault-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      --extrude-color: rgba(230, 177, 92, 0.22);
+    }
+
+    html.drafting-paper {
+      --vault-bg: #F5EFE6;
+      --vault-surface: #ECE3D5;
+      --vault-glass: rgba(245, 239, 230, 0.84);
+      --vault-ink: #191512;
+      --vault-muted: #5C5349;
+      --vault-brass: #A96B16;
+      --vault-coral: #C84B2F;
+      --vault-cyan: #0284C7;
+      --vault-grid: rgba(25, 21, 18, 0.065);
+      --vault-grid-major: rgba(169, 107, 22, 0.16);
+      --vault-border: rgba(25, 21, 18, 0.18);
+      --vault-shadow: 0 20px 50px rgba(25, 21, 18, 0.11);
+      --extrude-color: rgba(25, 21, 18, 0.15);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--vault-bg);
+      color: var(--vault-ink);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s ease, color 0.45s ease;
+    }
+
+    /* Architectural Blueprint Grid Backdrop */
+    .blueprint-grid {
+      background-image:
+        linear-gradient(to right, var(--vault-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--vault-grid) 1px, transparent 1px),
+        linear-gradient(to right, var(--vault-grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--vault-grid-major) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    }
+
+    .vault-panel {
+      background: var(--vault-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--vault-border);
+      box-shadow: var(--vault-shadow);
+    }
+
+    .vault-border {
+      border-color: var(--vault-border);
+    }
+
+    /* Top Telemetry Scroll Progress Bar */
+    #telemetry-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 1000;
+      background: linear-gradient(90deg, var(--vault-brass), var(--vault-coral), var(--vault-cyan));
+      box-shadow: 0 0 12px var(--vault-brass);
+      will-change: width;
+    }
+
+    /* =================================================================
+       2. KINETIC 3D FLIP-WORD HEADLINE
+       ================================================================= */
+    .flip-word-stage {
+      display: inline-block;
+      perspective: 900px;
+      vertical-align: bottom;
+    }
+
+    .flip-word {
+      display: inline-block;
+      transform-origin: 50% 100%;
+      transform: rotateX(78deg) translateY(24px);
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease;
+    }
+
+    .is-revealed .flip-word,
+    .hero-revealed .flip-word {
+      transform: rotateX(0deg) translateY(0);
+      opacity: 1;
+    }
+
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-item.is-revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Tactile Hardware Buttons */
+    .hw-btn {
+      position: relative;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.25s ease;
+    }
+
+    .hw-btn:active {
+      transform: translate3d(0, 2px, 0) scale(0.98);
+    }
+
+    /* =================================================================
+       3. 3D ISOMETRIC STACKING BLUEPRINT CARDS
+       ================================================================= */
+    .iso-scene {
+      perspective: 1200px;
+    }
+
+    .iso-stack {
+      position: relative;
+      transform-style: preserve-3d;
+      min-height: 290px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .iso-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      border: 1px solid var(--vault-border);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, box-shadow 0.45s ease;
+      will-change: transform;
+    }
+
+    .iso-layer-back {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(230, 177, 92, 0.08),
+        rgba(230, 177, 92, 0.08) 8px,
+        transparent 8px,
+        transparent 16px
+      );
+      transform: translate3d(12px, 12px, -36px);
+    }
+
+    .iso-layer-mid {
+      background: rgba(56, 189, 248, 0.06);
+      transform: translate3d(6px, 6px, -18px);
+    }
+
+    .iso-layer-front {
+      background: var(--vault-glass);
+      backdrop-filter: blur(14px);
+      transform: translate3d(0, 0, 0);
+    }
+
+    .iso-scene:hover .iso-layer-back,
+    .iso-scene.is-expanded .iso-layer-back {
+      transform: translate3d(26px, 24px, -70px) rotate(-1.5deg);
+    }
+
+    .iso-scene:hover .iso-layer-mid,
+    .iso-scene.is-expanded .iso-layer-mid {
+      transform: translate3d(13px, 12px, -34px) rotate(-0.75deg);
+    }
+
+    .iso-scene:hover .iso-layer-front,
+    .iso-scene.is-expanded .iso-layer-front {
+      transform: translate3d(-4px, -6px, 18px);
+      border-color: var(--vault-brass);
+    }
+
+    /* =================================================================
+       4. 3D PERSPECTIVE CUBE CAROUSEL
+       ================================================================= */
+    .cube-viewport {
+      perspective: 1400px;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .cube-pivot {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 28px;
+    }
+
+    /* =================================================================
+       5. 3D EXTRUDED FOOTER WORDMARK
+       ================================================================= */
+    .extruded-an {
+      color: var(--vault-brass);
+      text-shadow:
+        0 1px 0 var(--extrude-color),
+        0 2px 0 var(--extrude-color),
+        0 4px 0 var(--extrude-color),
+        0 6px 0 var(--extrude-color),
+        0 8px 0 var(--extrude-color),
+        0 18px 40px rgba(0, 0, 0, 0.45);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.45s ease;
+    }
+
+    .extruded-an:hover {
+      transform: translateY(-6px) scale(1.02);
+      text-shadow:
+        0 2px 0 var(--vault-coral),
+        0 5px 0 rgba(232, 106, 74, 0.45),
+        0 9px 0 rgba(56, 189, 248, 0.35),
+        0 24px 60px rgba(230, 177, 92, 0.35);
+    }
+
+    /* Patch SVG Pulse Animation */
+    @keyframes signalDash {
+      to {
+        stroke-dashoffset: -48;
+      }
+    }
+
+    .signal-wire {
+      stroke-dasharray: 8 8;
+      animation: signalDash 1.1s linear infinite;
+    }
+
+    /* Modal & Drawer Transitions */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: translateY(20px) scale(0.96);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Respect Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="blueprint-grid selection:bg-[#E6B15C]/30">
+
+  <!-- 1. Top Scroll-Progress Telemetry Bar -->
+  <div id="telemetry-bar" role="progressbar" aria-label="Scroll progress"></div>
+
+  <!-- Responsive HUD Navigation -->
+  <header class="sticky top-0 z-50 px-3 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <nav class="max-w-7xl mx-auto vault-panel rounded-2xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- AN Brand Mark -->
+      <a href="#hero" class="flex items-center gap-3 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl border border-[#E6B15C]/60 bg-[#E6B15C]/15 flex items-center justify-center font-mono font-bold text-sm text-[var(--vault-brass)] group-hover:rotate-6 transition-transform">
+          AN
+        </span>
+        <div class="leading-none">
+          <div class="font-display font-bold tracking-wider text-sm sm:text-base">AN VAULT</div>
+          <div class="font-mono text-[10px] uppercase tracking-widest opacity-65 hidden sm:block">Synth &amp; Blueprint</div>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <div class="hidden lg:flex items-center gap-7 font-mono text-xs uppercase tracking-widest" style="color: var(--vault-muted);">
+        <a href="#patch-matrix" class="hover:text-[var(--vault-brass)] transition-colors">Patch Matrix</a>
+        <a href="#blueprints" class="hover:text-[var(--vault-brass)] transition-colors">Blueprints</a>
+        <a href="#cube-carousel" class="hover:text-[var(--vault-brass)] transition-colors">3D Cube</a>
+        <a href="#oscilloscope" class="hover:text-[var(--vault-brass)] transition-colors">Scope</a>
+      </div>
+
+      <!-- HUD Telemetry & Controls -->
+      <div class="flex items-center gap-2">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border vault-border font-mono text-[11px]">
+          <span class="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse"></span>
+          <span id="hud-fps">60</span><span>FPS</span>
+          <span class="opacity-40">|</span>
+          <span id="hud-vp">0px</span>
+        </div>
+
+        <button id="audio-toggle" type="button" aria-pressed="false" class="hw-btn px-3 py-1.5 rounded-lg border vault-border font-mono text-[11px] uppercase tracking-wider hover:border-[var(--vault-brass)]">
+          Audio: Off
+        </button>
+
+        <button id="theme-toggle" type="button" class="hw-btn px-3 py-1.5 rounded-lg border vault-border font-mono text-[11px] uppercase tracking-wider hover:border-[var(--vault-brass)]">
+          Drafting Paper
+        </button>
+
+        <button id="drawer-open" type="button" class="hw-btn px-3.5 py-1.5 rounded-lg bg-[var(--vault-brass)] text-[#14110F] font-mono text-[11px] font-bold uppercase tracking-wider">
+          Access
+        </button>
+
+        <button id="mobile-nav-btn" type="button" aria-label="Open menu" class="lg:hidden hw-btn p-2 rounded-lg border vault-border">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-nav" class="hidden lg:hidden max-w-7xl mx-auto mt-2 vault-panel rounded-2xl p-4 flex flex-col gap-2 font-mono text-xs uppercase tracking-widest">
+      <a href="#patch-matrix" class="py-2.5 px-3 rounded-xl hover:bg-white/5">Patch Matrix</a>
+      <a href="#blueprints" class="py-2.5 px-3 rounded-xl hover:bg-white/5">Blueprints</a>
+      <a href="#cube-carousel" class="py-2.5 px-3 rounded-xl hover:bg-white/5">3D Cube Deck</a>
+      <a href="#oscilloscope" class="py-2.5 px-3 rounded-xl hover:bg-white/5">Oscilloscope</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===============================================================
+         2. HERO: 3D ARMILLARY GYROSCOPE + KINETIC 3D FLIP HEADLINE
+         =============================================================== -->
+    <section id="hero" class="relative px-4 sm:px-6 lg:px-8 pt-10 pb-20">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-6 space-y-6 hero-revealed">
+          <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border vault-border font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--vault-brass)]">
+            <span>AN</span>
+            <span class="opacity-40">//</span>
+            <span>REV 04.9 ANALOG-3D</span>
+          </div>
+
+          <h1 class="font-display font-bold tracking-tight leading-[0.98]" style="font-size: clamp(2.5rem, 6.2vw, 5.25rem);">
+            <span class="flip-word-stage"><span class="flip-word" style="transition-delay:0.05s;">Precision</span></span>
+            <span class="flip-word-stage"><span class="flip-word font-serif italic text-[var(--vault-brass)]" style="transition-delay:0.14s;">Drafted</span></span>
+            <br />
+            <span class="flip-word-stage"><span class="flip-word" style="transition-delay:0.22s;">in</span></span>
+            <span class="flip-word-stage"><span class="flip-word text-[var(--vault-coral)]" style="transition-delay:0.3s;">3D Brass</span></span>
+          </h1>
+
+          <p class="max-w-xl leading-relaxed" style="font-size: clamp(0.98rem, 1.35vw, 1.18rem); color: var(--vault-muted);">
+            <strong>AN VAULT</strong> fuses architectural drafting grids, 3D armillary telemetry, and modular analog signal routing into one responsive single-file studio.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#patch-matrix" class="hw-btn px-6 py-3.5 rounded-xl bg-[var(--vault-brass)] text-[#14110F] font-mono text-xs font-bold uppercase tracking-widest shadow-lg">
+              Route Signals
+            </a>
+            <a href="#cube-carousel" class="hw-btn px-6 py-3.5 rounded-xl vault-panel font-mono text-xs font-semibold uppercase tracking-widest hover:border-[var(--vault-cyan)]">
+              Inspect 3D Cube
+            </a>
+          </div>
+
+          <!-- Preset Mode Switcher -->
+          <div class="pt-3 flex flex-wrap items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-widest mr-1" style="color: var(--vault-muted);">Rig:</span>
+            <button type="button" data-rig="gyro" class="rig-btn hw-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase border border-[var(--vault-brass)] bg-[var(--vault-brass)]/20 text-[var(--vault-brass)]">Gyro Core</button>
+            <button type="button" data-rig="hyper" class="rig-btn hw-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase border vault-border">Hyper-Grid</button>
+            <button type="button" data-rig="wave" class="rig-btn hw-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase border vault-border">Wave Lattice</button>
+            <button type="button" data-rig="radar" class="rig-btn hw-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase border vault-border">Radar Rings</button>
+          </div>
+        </div>
+
+        <!-- Right Interactive 3D Armillary Canvas -->
+        <div class="lg:col-span-6">
+          <div class="vault-panel rounded-3xl p-3 sm:p-4 relative overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 font-mono text-[11px] uppercase tracking-widest border-b vault-border mb-3">
+              <span class="text-[var(--vault-brass)]">AN-ARMILLARY // DRAG TO ORBIT</span>
+              <span id="gyro-readout" class="text-[var(--vault-cyan)]">AZ 000° · EL 000°</span>
+            </div>
+            <div id="gyro-box" class="relative w-full h-[330px] sm:h-[410px] rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing" style="touch-action: none;">
+              <canvas id="gyro-canvas" class="w-full h-full block"></canvas>
+              <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest opacity-75">
+                <span>Pointer / Touch Orbit</span>
+                <button id="gyro-reset" type="button" class="pointer-events-auto px-2.5 py-1 rounded border vault-border vault-panel hover:border-[var(--vault-brass)]">Reset View</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         3. ANIMATED COUNTER STRIP & BENTO TELEMETRY
+         =============================================================== -->
+    <section class="px-4 sm:px-6 lg:px-8 pb-20">
+      <div class="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="vault-panel rounded-2xl p-5 reveal-item">
+          <div class="font-mono text-[10px] uppercase tracking-widest text-[var(--vault-brass)]">AN Modules</div>
+          <div class="font-display font-bold text-3xl sm:text-4xl mt-1"><span class="vault-counter" data-target="24" data-suffix="+">0</span></div>
+          <div class="text-xs mt-1" style="color: var(--vault-muted);">Patchable synth nodes</div>
+        </div>
+        <div class="vault-panel rounded-2xl p-5 reveal-item">
+          <div class="font-mono text-[10px] uppercase tracking-widest text-[var(--vault-coral)]">3D Layers</div>
+          <div class="font-display font-bold text-3xl sm:text-4xl mt-1"><span class="vault-counter" data-target="6" data-suffix=" DOF">0</span></div>
+          <div class="text-xs mt-1" style="color: var(--vault-muted);">Perspective matrix depth</div>
+        </div>
+        <div class="vault-panel rounded-2xl p-5 reveal-item">
+          <div class="font-mono text-[10px] uppercase tracking-widest text-[var(--vault-cyan)]">Sample Rate</div>
+          <div class="font-display font-bold text-3xl sm:text-4xl mt-1"><span class="vault-counter" data-target="96" data-suffix=" kHz">0</span></div>
+          <div class="text-xs mt-1" style="color: var(--vault-muted);">Web Audio blip synthesis</div>
+        </div>
+        <div class="vault-panel rounded-2xl p-5 reveal-item">
+          <div class="font-mono text-[10px] uppercase tracking-widest text-[var(--vault-brass)]">Footprint</div>
+          <div class="font-display font-bold text-3xl sm:text-4xl mt-1"><span class="vault-counter" data-target="1" data-suffix=" FILE">0</span></div>
+          <div class="text-xs mt-1" style="color: var(--vault-muted);">GitHub Pages ready</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         4. INTERACTIVE 3D MODULAR PATCH & SIGNAL MATRIX
+         =============================================================== -->
+    <section id="patch-matrix" class="px-4 sm:px-6 lg:px-8 py-20 border-t vault-border">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 reveal-item">
+          <div>
+            <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--vault-brass)]">01 — Analog Routing</div>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl mt-1">Modular Patch Matrix</h2>
+          </div>
+          <p class="max-w-md text-sm" style="color: var(--vault-muted);">
+            Click any module node to toggle active routing, pulse live SVG signal cables, and trigger subtle Web Audio blips (when Audio is enabled).
+          </p>
+        </div>
+
+        <div class="vault-panel rounded-3xl p-5 sm:p-8 relative overflow-hidden reveal-item">
+          <!-- Animated SVG Signal Bus -->
+          <svg id="patch-svg" class="w-full h-24 sm:h-28 mb-6" viewBox="0 0 800 110" preserveAspectRatio="none" aria-hidden="true">
+            <path id="wire-1" d="M 90 55 C 200 10, 260 10, 390 55" fill="none" stroke="var(--vault-brass)" stroke-width="2.5" class="signal-wire" />
+            <path id="wire-2" d="M 390 55 C 500 98, 560 98, 710 55" fill="none" stroke="var(--vault-cyan)" stroke-width="2.5" class="signal-wire" />
+            <path id="wire-3" d="M 90 55 C 260 105, 520 8, 710 55" fill="none" stroke="var(--vault-coral)" stroke-width="2" class="signal-wire" opacity="0.7" />
+          </svg>
+
+          <!-- 4 Interactive Nodes -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="patch-nodes">
+            <button type="button" data-node="0" data-freq="220" class="patch-node hw-btn text-left p-5 rounded-2xl border border-[var(--vault-brass)] bg-[var(--vault-brass)]/10">
+              <div class="flex items-center justify-between font-mono text-xs mb-2">
+                <span class="text-[var(--vault-brass)] font-bold">OSC-A</span>
+                <span class="node-status px-2 py-0.5 rounded bg-[var(--vault-brass)] text-[#14110F] font-bold">ACTIVE</span>
+              </div>
+              <div class="font-display font-bold text-lg">Brass VCO</div>
+              <div class="font-mono text-xs mt-1" style="color: var(--vault-muted);">220 Hz · Sawtooth</div>
+            </button>
+
+            <button type="button" data-node="1" data-freq="330" class="patch-node hw-btn text-left p-5 rounded-2xl border border-[var(--vault-cyan)] bg-[var(--vault-cyan)]/10">
+              <div class="flex items-center justify-between font-mono text-xs mb-2">
+                <span class="text-[var(--vault-cyan)] font-bold">FLT-B</span>
+                <span class="node-status px-2 py-0.5 rounded bg-[var(--vault-cyan)] text-[#14110F] font-bold">ACTIVE</span>
+              </div>
+              <div class="font-display font-bold text-lg">Ladder VCF</div>
+              <div class="font-mono text-xs mt-1" style="color: var(--vault-muted);">24dB Resonance</div>
+            </button>
+
+            <button type="button" data-node="2" data-freq="440" class="patch-node hw-btn text-left p-5 rounded-2xl border border-[var(--vault-coral)] bg-[var(--vault-coral)]/10">
+              <div class="flex items-center justify-between font-mono text-xs mb-2">
+                <span class="text-[var(--vault-coral)] font-bold">ENV-C</span>
+                <span class="node-status px-2 py-0.5 rounded bg-[var(--vault-coral)] text-[#14110F] font-bold">ACTIVE</span>
+              </div>
+              <div class="font-display font-bold text-lg">ADSR Contour</div>
+              <div class="font-mono text-xs mt-1" style="color: var(--vault-muted);">12ms Attack · 380ms</div>
+            </button>
+
+            <button type="button" data-node="3" data-freq="554" class="patch-node hw-btn text-left p-5 rounded-2xl border vault-border">
+              <div class="flex items-center justify-between font-mono text-xs mb-2">
+                <span class="font-bold">OUT-AN</span>
+                <span class="node-status px-2 py-0.5 rounded border vault-border">STANDBY</span>
+              </div>
+              <div class="font-display font-bold text-lg">Spatial Bus</div>
+              <div class="font-mono text-xs mt-1" style="color: var(--vault-muted);">Quadraphonic Sum</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         5. 3D ISOMETRIC STACKING BLUEPRINT CARDS
+         =============================================================== -->
+    <section id="blueprints" class="px-4 sm:px-6 lg:px-8 py-20 border-t vault-border">
+      <div class="max-w-7xl mx-auto">
+        <div class="mb-12 reveal-item">
+          <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--vault-coral)]">02 — Structural Depth</div>
+          <h2 class="font-display font-bold text-3xl sm:text-5xl mt-1">Isometric Blueprint Stacks</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="iso-scene reveal-item" tabindex="0" role="button" aria-label="Expand AN Section A blueprint">
+            <div class="iso-stack">
+              <div class="iso-layer iso-layer-back"></div>
+              <div class="iso-layer iso-layer-mid"></div>
+              <div class="iso-layer iso-layer-front p-7 flex flex-col justify-between">
+                <div class="flex items-center justify-between font-mono text-xs text-[var(--vault-brass)]">
+                  <span>SHEET A-01</span>
+                  <span>Z +36mm</span>
+                </div>
+                <div class="my-6">
+                  <h3 class="font-display font-bold text-2xl">Acoustic Shell</h3>
+                  <p class="text-sm mt-2" style="color: var(--vault-muted);">Hover or tap to separate wireframe, mid-plane, and brass elevation layers.</p>
+                </div>
+                <div class="font-mono text-xs uppercase tracking-widest opacity-75">Scale 1:12 · AN Spec</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="iso-scene reveal-item" tabindex="0" role="button" aria-label="Expand AN Section B blueprint">
+            <div class="iso-stack">
+              <div class="iso-layer iso-layer-back"></div>
+              <div class="iso-layer iso-layer-mid"></div>
+              <div class="iso-layer iso-layer-front p-7 flex flex-col justify-between">
+                <div class="flex items-center justify-between font-mono text-xs text-[var(--vault-cyan)]">
+                  <span>SHEET B-04</span>
+                  <span>Z +54mm</span>
+                </div>
+                <div class="my-6">
+                  <h3 class="font-display font-bold text-2xl">Vector Gimbal</h3>
+                  <p class="text-sm mt-2" style="color: var(--vault-muted);">Dual-axis harmonic bearings calibrated for zero-jitter orbital motion.</p>
+                </div>
+                <div class="font-mono text-xs uppercase tracking-widest opacity-75">Scale 1:4 · AN Spec</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="iso-scene reveal-item" tabindex="0" role="button" aria-label="Expand AN Section C blueprint">
+            <div class="iso-stack">
+              <div class="iso-layer iso-layer-back"></div>
+              <div class="iso-layer iso-layer-mid"></div>
+              <div class="iso-layer iso-layer-front p-7 flex flex-col justify-between">
+                <div class="flex items-center justify-between font-mono text-xs text-[var(--vault-coral)]">
+                  <span>SHEET C-09</span>
+                  <span>Z +72mm</span>
+                </div>
+                <div class="my-6">
+                  <h3 class="font-display font-bold text-2xl">Vault Chassis</h3>
+                  <p class="text-sm mt-2" style="color: var(--vault-muted);">CNC-milled anodized plates with shielded analog control buses.</p>
+                </div>
+                <div class="font-mono text-xs uppercase tracking-widest opacity-75">Scale 1:1 · AN Spec</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         6. INTERACTIVE 3D PERSPECTIVE CUBE CAROUSEL
+         =============================================================== -->
+    <section id="cube-carousel" class="px-4 sm:px-6 lg:px-8 py-20 border-t vault-border">
+      <div class="max-w-5xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal-item">
+          <div>
+            <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--vault-cyan)]">03 — 4-Face Rotating Deck</div>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl mt-1">AN VAULT 3D Cube</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="cube-prev" type="button" class="hw-btn px-4 py-2.5 rounded-xl vault-panel font-mono text-xs uppercase">← Prev</button>
+            <button id="cube-next" type="button" class="hw-btn px-4 py-2.5 rounded-xl vault-panel font-mono text-xs uppercase">Next →</button>
+          </div>
+        </div>
+
+        <div id="cube-viewport" class="cube-viewport relative h-[340px] sm:h-[380px] mx-auto max-w-2xl" tabindex="0" aria-label="3D Cube Carousel">
+          <div id="cube-pivot" class="cube-pivot">
+            <!-- Faces positioned dynamically via JS for responsive depth -->
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 mt-6" id="cube-dots"></div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         7. LIVE DUAL-CHANNEL OSCILLOSCOPE & SPECTRUM VISUALIZER
+         =============================================================== -->
+    <section id="oscilloscope" class="px-4 sm:px-6 lg:px-8 py-20 border-t vault-border">
+      <div class="max-w-7xl mx-auto">
+        <div class="vault-panel rounded-3xl p-5 sm:p-8 reveal-item">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div>
+              <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--vault-brass)]">04 — Dual-Channel Scope</div>
+              <h2 class="font-display font-bold text-2xl sm:text-4xl mt-1">Waveform &amp; Lissajous Analyzer</h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-wave="sine" class="wave-btn hw-btn px-3.5 py-2 rounded-lg font-mono text-xs uppercase border border-[var(--vault-cyan)] bg-[var(--vault-cyan)]/20 text-[var(--vault-cyan)]">Sine</button>
+              <button type="button" data-wave="saw" class="wave-btn hw-btn px-3.5 py-2 rounded-lg font-mono text-xs uppercase border vault-border">Saw</button>
+              <button type="button" data-wave="pulse" class="wave-btn hw-btn px-3.5 py-2 rounded-lg font-mono text-xs uppercase border vault-border">Pulse</button>
+              <button type="button" data-wave="lissajous" class="wave-btn hw-btn px-3.5 py-2 rounded-lg font-mono text-xs uppercase border vault-border">Lissajous</button>
+            </div>
+          </div>
+
+          <canvas id="scope-canvas" class="w-full h-64 sm:h-72 rounded-2xl border vault-border block"></canvas>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6 font-mono text-xs">
+            <div>
+              <div class="flex justify-between mb-2">
+                <span style="color: var(--vault-muted);">Frequency Ratio</span>
+                <span id="freq-val" class="text-[var(--vault-brass)]">2.0x</span>
+              </div>
+              <input id="freq-slider" type="range" min="1" max="6" step="0.2" value="2" class="w-full accent-[#E6B15C]" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-2">
+                <span style="color: var(--vault-muted);">Tape Drive</span>
+                <span id="drive-val" class="text-[var(--vault-coral)]">0.85</span>
+              </div>
+              <input id="drive-slider" type="range" min="0.2" max="1.8" step="0.05" value="0.85" class="w-full accent-[#E86A4A]" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 8. 3D EXTRUDED "AN VAULT" FOOTER -->
+  <footer class="border-t vault-border px-4 sm:px-6 lg:px-8 pt-16 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+    <div class="max-w-7xl mx-auto text-center">
+      <a href="#hero" class="inline-block font-display font-bold tracking-tight leading-none extruded-an" style="font-size: clamp(3.5rem, 14vw, 10.5rem);">
+        AN VAULT
+      </a>
+      <div class="mt-8 pt-6 border-t vault-border flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-xs uppercase tracking-widest" style="color: var(--vault-muted);">
+        <span>AN VAULT · Analog-Synth &amp; Blueprint</span>
+        <span>Responsive Touch + Mouse · GitHub Pages</span>
+        <span>© 2026 AN</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Inspector Modal -->
+  <div id="vault-modal" class="modal-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="modal-card vault-panel rounded-3xl max-w-lg w-full p-7 sm:p-9 relative">
+      <button id="modal-close" type="button" class="hw-btn absolute top-5 right-5 px-3 py-1.5 rounded-lg border vault-border font-mono text-xs uppercase">Close</button>
+      <div id="modal-code" class="font-mono text-xs uppercase tracking-widest text-[var(--vault-brass)]"></div>
+      <h3 id="modal-title" class="font-display font-bold text-2xl sm:text-3xl mt-2 mb-3"></h3>
+      <p id="modal-desc" class="text-sm leading-relaxed mb-6" style="color: var(--vault-muted);"></p>
+      <div class="p-4 rounded-2xl border vault-border font-mono text-xs space-y-1">
+        <div>ARCHITECTURE: <span id="modal-arch" class="text-[var(--vault-cyan)]"></span></div>
+        <div>STATUS: <span class="text-[var(--vault-brass)]">CALIBRATED &amp; READY</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Access / Waitlist Drawer Modal -->
+  <div id="access-drawer" class="modal-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="modal-card vault-panel rounded-3xl max-w-md w-full p-7 sm:p-8 relative">
+      <button id="drawer-close" type="button" class="hw-btn absolute top-5 right-5 px-3 py-1.5 rounded-lg border vault-border font-mono text-xs uppercase">Esc</button>
+      <div class="font-mono text-xs uppercase tracking-widest text-[var(--vault-coral)]">AN VAULT // KEYCARD</div>
+      <h3 class="font-display font-bold text-2xl mt-2 mb-2">Request Studio Access</h3>
+      <p class="text-sm mb-5" style="color: var(--vault-muted);">Get the latest AN VAULT patch presets and blueprint releases.</p>
+
+      <form id="access-form" class="space-y-4">
+        <input type="email" required placeholder="you@domain.com" class="w-full px-4 py-3 rounded-xl border vault-border bg-transparent font-mono text-sm focus:outline-none focus:border-[var(--vault-brass)]" />
+        <button type="submit" class="hw-btn w-full py-3 rounded-xl bg-[var(--vault-brass)] text-[#14110F] font-mono text-xs font-bold uppercase tracking-widest">
+          Issue Keycard
+        </button>
+      </form>
+      <div id="access-confirm" class="hidden mt-4 p-4 rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/10 font-mono text-xs text-[var(--vault-cyan)]">
+        KEYCARD ISSUED · AN-VAULT-2026 active for your session.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ---------------------------------------------------------------
+         1. THEME, MOBILE DRAWER, MODALS & TELEMETRY HUD
+         --------------------------------------------------------------- */
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      themeBtn.addEventListener('click', () => {
+        const isPaper = htmlEl.classList.toggle('drafting-paper');
+        themeBtn.textContent = isPaper ? 'Charcoal Vault' : 'Drafting Paper';
+      });
+
+      const mobileNavBtn = document.getElementById('mobile-nav-btn');
+      const mobileNav = document.getElementById('mobile-nav');
+      mobileNavBtn.addEventListener('click', () => mobileNav.classList.toggle('hidden'));
+      mobileNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileNav.classList.add('hidden')));
+
+      const accessDrawer = document.getElementById('access-drawer');
+      document.getElementById('drawer-open').addEventListener('click', () => accessDrawer.classList.add('open'));
+      document.getElementById('drawer-close').addEventListener('click', () => accessDrawer.classList.remove('open'));
+      accessDrawer.addEventListener('click', (e) => { if (e.target === accessDrawer) accessDrawer.classList.remove('open'); });
+
+      const accessForm = document.getElementById('access-form');
+      const accessConfirm = document.getElementById('access-confirm');
+      accessForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        accessForm.classList.add('hidden');
+        accessConfirm.classList.remove('hidden');
+      });
+
+      const vaultModal = document.getElementById('vault-modal');
+      function openVaultModal(item) {
+        document.getElementById('modal-code').textContent = item.code;
+        document.getElementById('modal-title').textContent = item.title;
+        document.getElementById('modal-desc').textContent = item.desc;
+        document.getElementById('modal-arch').textContent = item.arch;
+        vaultModal.classList.add('open');
+      }
+      document.getElementById('modal-close').addEventListener('click', () => vaultModal.classList.remove('open'));
+      vaultModal.addEventListener('click', (e) => { if (e.target === vaultModal) vaultModal.classList.remove('open'); });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          vaultModal.classList.remove('open');
+          accessDrawer.classList.remove('open');
+        }
+      });
+
+      const telemetryBar = document.getElementById('telemetry-bar');
+      const hudVp = document.getElementById('hud-vp');
+      function updateViewportHud() {
+        hudVp.textContent = `${window.innerWidth}px`;
+      }
+      updateViewportHud();
+      window.addEventListener('resize', updateViewportHud, { passive: true });
+
+      window.addEventListener('scroll', () => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        telemetryBar.style.width = `${(window.scrollY / max) * 100}%`;
+      }, { passive: true });
+
+      /* ---------------------------------------------------------------
+         2. SUBTLE WEB AUDIO API SYNTH BLIPS (OPT-IN)
+         --------------------------------------------------------------- */
+      let audioEnabled = false;
+      let audioCtx = null;
+      const audioBtn = document.getElementById('audio-toggle');
+
+      function playBlip(freq) {
+        if (!audioEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.17);
+        } catch (_) {}
+      }
+
+      audioBtn.addEventListener('click', () => {
+        audioEnabled = !audioEnabled;
+        audioBtn.setAttribute('aria-pressed', String(audioEnabled));
+        audioBtn.textContent = audioEnabled ? 'Audio: On' : 'Audio: Off';
+        if (audioEnabled) playBlip(440);
+      });
+
+      /* ---------------------------------------------------------------
+         3. MODULAR PATCH MATRIX INTERACTIONS
+         --------------------------------------------------------------- */
+      document.querySelectorAll('.patch-node').forEach(node => {
+        node.addEventListener('click', () => {
+          const statusEl = node.querySelector('.node-status');
+          const isActive = statusEl.textContent === 'ACTIVE';
+          if (isActive) {
+            statusEl.textContent = 'STANDBY';
+            statusEl.className = 'node-status px-2 py-0.5 rounded border vault-border';
+            node.classList.add('opacity-65');
+          } else {
+            statusEl.textContent = 'ACTIVE';
+            statusEl.className = 'node-status px-2 py-0.5 rounded bg-[var(--vault-brass)] text-[#14110F] font-bold';
+            node.classList.remove('opacity-65');
+            playBlip(Number(node.dataset.freq || 330));
+          }
+        });
+      });
+
+      /* ---------------------------------------------------------------
+         4. ISOMETRIC STACK TAP-TO-EXPAND (MOBILE & KEYBOARD)
+         --------------------------------------------------------------- */
+      document.querySelectorAll('.iso-scene').forEach(scene => {
+        scene.addEventListener('click', () => {
+          scene.classList.toggle('is-expanded');
+          playBlip(293.66);
+        });
+        scene.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            scene.classList.toggle('is-expanded');
+          }
+        });
+      });
+
+      /* ---------------------------------------------------------------
+         5. 3D PERSPECTIVE CUBE CAROUSEL
+         --------------------------------------------------------------- */
+      const cubeItems = [
+        { code: 'AN-SYS 01', title: 'Chrono Rack', desc: 'Modular analog sequencer with 3D perspective metering and precision clock dividers.', arch: 'Dual-Bus CMOS' },
+        { code: 'AN-SYS 02', title: 'Drafting Core', desc: 'Architectural CAD-inspired motion engine for interactive hardware launches.', arch: 'GPU Matrix 3D' },
+        { code: 'AN-SYS 03', title: 'Brass Filter', desc: 'Resonant state-variable filter modeled with warm harmonic saturation.', arch: 'OTA Ladder' },
+        { code: 'AN-SYS 04', title: 'Telemetry Deck', desc: 'Real-time oscilloscope and phase correlation monitor for live sets.', arch: '60fps Canvas' }
+      ];
+
+      const cubePivot = document.getElementById('cube-pivot');
+      const cubeDots = document.getElementById('cube-dots');
+      const cubeViewport = document.getElementById('cube-viewport');
+      let cubeIndex = 0;
+
+      function layoutCube() {
+        const depth = Math.max(150, Math.min(320, cubeViewport.clientWidth * 0.46));
+        cubePivot.innerHTML = '';
+        cubeDots.innerHTML = '';
+
+        cubeItems.forEach((item, i) => {
+          const face = document.createElement('div');
+          face.className = 'cube-face vault-panel p-7 sm:p-9 flex flex-col justify-between cursor-pointer';
+          face.style.transform = `rotateY(${i * 90}deg) translateZ(${depth}px)`;
+          face.innerHTML = `
+            <div class="flex items-center justify-between font-mono text-xs text-[var(--vault-brass)]">
+              <span>${item.code}</span>
+              <span>FACE 0${i + 1}/04</span>
+            </div>
+            <div class="my-auto py-4">
+              <h3 class="font-display font-bold text-3xl sm:text-4xl">${item.title}</h3>
+              <p class="text-sm sm:text-base mt-3 leading-relaxed" style="color: var(--vault-muted);">${item.desc}</p>
+            </div>
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="text-[var(--vault-cyan)]">${item.arch}</span>
+              <span class="underline">Inspect Spec →</span>
+            </div>
+          `;
+          face.addEventListener('click', () => openVaultModal(item));
+          cubePivot.appendChild(face);
+
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = `h-2.5 rounded-full transition-all ${i === cubeIndex ? 'w-7 bg-[var(--vault-brass)]' : 'w-2.5 bg-white/25'}`;
+          dot.addEventListener('click', () => { cubeIndex = i; updateCubeRotation(); });
+          cubeDots.appendChild(dot);
+        });
+        updateCubeRotation();
+      }
+
+      function updateCubeRotation() {
+        const depth = Math.max(150, Math.min(320, cubeViewport.clientWidth * 0.46));
+        cubePivot.style.transform = `translateZ(-${depth}px) rotateY(${-cubeIndex * 90}deg)`;
+        [...cubeDots.children].forEach((dot, i) => {
+          dot.className = `h-2.5 rounded-full transition-all ${i === cubeIndex ? 'w-7 bg-[var(--vault-brass)]' : 'w-2.5 bg-white/25'}`;
+        });
+      }
+
+      document.getElementById('cube-prev').addEventListener('click', () => {
+        cubeIndex = (cubeIndex - 1 + cubeItems.length) % cubeItems.length;
+        updateCubeRotation();
+        playBlip(261.63);
+      });
+      document.getElementById('cube-next').addEventListener('click', () => {
+        cubeIndex = (cubeIndex + 1) % cubeItems.length;
+        updateCubeRotation();
+        playBlip(329.63);
+      });
+
+      let cDragX = null;
+      cubeViewport.addEventListener('pointerdown', (e) => { cDragX = e.clientX; });
+      window.addEventListener('pointerup', (e) => {
+        if (cDragX === null) return;
+        const dx = e.clientX - cDragX;
+        if (Math.abs(dx) > 45) {
+          cubeIndex = dx < 0 ? (cubeIndex + 1) % cubeItems.length : (cubeIndex - 1 + cubeItems.length) % cubeItems.length;
+          updateCubeRotation();
+        }
+        cDragX = null;
+      });
+      cubeViewport.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { cubeIndex = (cubeIndex - 1 + cubeItems.length) % cubeItems.length; updateCubeRotation(); }
+        if (e.key === 'ArrowRight') { cubeIndex = (cubeIndex + 1) % cubeItems.length; updateCubeRotation(); }
+      });
+
+      layoutCube();
+      window.addEventListener('resize', layoutCube, { passive: true });
+
+      /* ---------------------------------------------------------------
+         6. HERO 3D ARMILLARY GYROSCOPE CANVAS
+         --------------------------------------------------------------- */
+      const gBox = document.getElementById('gyro-box');
+      const gCanvas = document.getElementById('gyro-canvas');
+      const gCtx = gCanvas.getContext('2d');
+      const gyroReadout = document.getElementById('gyro-readout');
+
+      let gw = 0, gh = 0;
+      let rigMode = 'gyro';
+      let rotX = 0.45, rotY = 0.2;
+      let dragActive = false, lastPX = 0, lastPY = 0;
+
+      function resizeGyro() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        gw = gBox.clientWidth;
+        gh = gBox.clientHeight;
+        gCanvas.width = gw * dpr;
+        gCanvas.height = gh * dpr;
+        gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeGyro();
+      window.addEventListener('resize', resizeGyro, { passive: true });
+
+      gBox.addEventListener('pointerdown', (e) => { dragActive = true; lastPX = e.clientX; lastPY = e.clientY; });
+      window.addEventListener('pointerup', () => { dragActive = false; });
+      gBox.addEventListener('pointermove', (e) => {
+        if (!dragActive) return;
+        rotY += (e.clientX - lastPX) * 0.008;
+        rotX += (e.clientY - lastPY) * 0.008;
+        lastPX = e.clientX;
+        lastPY = e.clientY;
+      });
+      document.getElementById('gyro-reset').addEventListener('click', () => { rotX = 0.45; rotY = 0.2; });
+
+      document.querySelectorAll('.rig-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rigMode = btn.dataset.rig;
+          document.querySelectorAll('.rig-btn').forEach(b => {
+            b.className = 'rig-btn hw-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase border vault-border';
+          });
+          btn.className = 'rig-btn hw-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase border border-[var(--vault-brass)] bg-[var(--vault-brass)]/20 text-[var(--vault-brass)]';
+          playBlip(392);
+        });
+      });
+
+      function projectPoint(x, y, z, rx, ry, radius) {
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        const scale = 3.2 / (3.2 + z2);
+        return { px: gw * 0.5 + x1 * radius * scale, py: gh * 0.5 + y2 * radius * scale, z: z2 };
+      }
+
+      /* ---------------------------------------------------------------
+         7. DUAL-CHANNEL OSCILLOSCOPE CANVAS
+         --------------------------------------------------------------- */
+      const sCanvas = document.getElementById('scope-canvas');
+      const sCtx = sCanvas.getContext('2d');
+      let sw = 0, sh = 0;
+      let waveMode = 'sine';
+      let freqRatio = 2.0;
+      let tapeDrive = 0.85;
+
+      function resizeScope() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sw = sCanvas.clientWidth;
+        sh = sCanvas.clientHeight;
+        sCanvas.width = sw * dpr;
+        sCanvas.height = sh * dpr;
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeScope();
+      window.addEventListener('resize', resizeScope, { passive: true });
+
+      document.querySelectorAll('.wave-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          waveMode = btn.dataset.wave;
+          document.querySelectorAll('.wave-btn').forEach(b => {
+            b.className = 'wave-btn hw-btn px-3.5 py-2 rounded-lg font-mono text-xs uppercase border vault-border';
+          });
+          btn.className = 'wave-btn hw-btn px-3.5 py-2 rounded-lg font-mono text-xs uppercase border border-[var(--vault-cyan)] bg-[var(--vault-cyan)]/20 text-[var(--vault-cyan)]';
+        });
+      });
+
+      const freqSlider = document.getElementById('freq-slider');
+      const driveSlider = document.getElementById('drive-slider');
+      freqSlider.addEventListener('input', (e) => {
+        freqRatio = parseFloat(e.target.value);
+        document.getElementById('freq-val').textContent = `${freqRatio.toFixed(1)}x`;
+      });
+      driveSlider.addEventListener('input', (e) => {
+        tapeDrive = parseFloat(e.target.value);
+        document.getElementById('drive-val').textContent = tapeDrive.toFixed(2);
+      });
+
+      /* ---------------------------------------------------------------
+         8. SCROLL REVEALS & COUNTERS
+         --------------------------------------------------------------- */
+      const revealObs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            revealObs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal-item').forEach(el => revealObs.observe(el));
+
+      const counterObs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const target = Number(el.dataset.target || 0);
+          const suffix = el.dataset.suffix || '';
+          const start = performance.now();
+          function tick(now) {
+            const p = Math.min((now - start) / 1100, 1);
+            el.textContent = `${Math.round((1 - Math.pow(1 - p, 3)) * target)}${suffix}`;
+            if (p < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+          counterObs.unobserve(el);
+        });
+      }, { threshold: 0.4 });
+      document.querySelectorAll('.vault-counter').forEach(el => counterObs.observe(el));
+
+      /* ---------------------------------------------------------------
+         9. MAIN ANIMATION LOOP + HUD FPS
+         --------------------------------------------------------------- */
+      const hudFps = document.getElementById('hud-fps');
+      let t = 0;
+      let lastNow = performance.now();
+      let frames = 0;
+      let fpsAccum = 0;
+
+      function animate(now) {
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        if (!reducedMotion) {
+          t += dt;
+          if (!dragActive) {
+            rotY += dt * 0.42;
+            rotX += Math.sin(t * 0.5) * dt * 0.12;
+          }
+        }
+
+        frames++;
+        fpsAccum += dt;
+        if (fpsAccum >= 0.5) {
+          hudFps.textContent = String(Math.round(frames / fpsAccum));
+          frames = 0;
+          fpsAccum = 0;
+        }
+
+        const styles = getComputedStyle(htmlEl);
+        const brass = styles.getPropertyValue('--vault-brass').trim();
+        const coral = styles.getPropertyValue('--vault-coral').trim();
+        const cyan = styles.getPropertyValue('--vault-cyan').trim();
+
+        // Draw 3D Armillary Rig
+        gCtx.clearRect(0, 0, gw, gh);
+        const radius = Math.min(gw, gh) * 0.36;
+        const rings = rigMode === 'radar' ? 4 : 3;
+
+        for (let r = 0; r < rings; r++) {
+          const pts = [];
+          const segs = 56;
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            let x = Math.cos(a), y = Math.sin(a), z = 0;
+            if (rigMode === 'gyro') {
+              if (r === 1) { y = Math.cos(a); z = Math.sin(a); x = 0.25 * Math.cos(a * 2 + t); }
+              if (r === 2) { x = Math.cos(a); z = Math.sin(a); y = 0.25 * Math.sin(a * 2 - t); }
+            } else if (rigMode === 'wave') {
+              z = Math.sin(a * 4 + t * 2 + r) * 0.35;
+              if (r === 1) y *= 0.65;
+              if (r === 2) x *= 0.65;
+            } else if (rigMode === 'hyper') {
+              const s = 0.55 + r * 0.22;
+              x *= s; y *= s; z = Math.cos(a * 2 + t) * 0.3;
+            } else {
+              const s = 0.32 + r * 0.23;
+              x *= s; y *= s; z = (r - 1.5) * 0.14;
+            }
+            pts.push(projectPoint(x, y, z, rotX + r * 0.4, rotY - r * 0.3, radius));
+          }
+          gCtx.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? gCtx.moveTo(p.px, p.py) : gCtx.lineTo(p.px, p.py));
+          gCtx.strokeStyle = r === 0 ? brass : r === 1 ? cyan : coral;
+          gCtx.lineWidth = r === 0 ? 2 : 1.4;
+          gCtx.stroke();
+        }
+
+        const az = Math.round(((rotY * 180 / Math.PI) % 360 + 360) % 360);
+        const el = Math.round(((rotX * 180 / Math.PI) % 360 + 360) % 360);
+        gyroReadout.textContent = `AZ ${String(az).padStart(3, '0')}° · EL ${String(el).padStart(3, '0')}°`;
+
+        // Draw Dual-Channel Scope
+        sCtx.clearRect(0, 0, sw, sh);
+        sCtx.strokeStyle = 'rgba(230, 177, 92, 0.14)';
+        sCtx.lineWidth = 1;
+        for (let x = 0; x <= sw; x += 48) { sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, sh); sCtx.stroke(); }
+        for (let y = 0; y <= sh; y += 36) { sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(sw, y); sCtx.stroke(); }
+
+        if (waveMode === 'lissajous') {
+          sCtx.beginPath();
+          for (let i = 0; i <= 240; i++) {
+            const p = (i / 240) * Math.PI * 2;
+            const x = sw * 0.5 + Math.sin(p * freqRatio + t * 1.4) * (sw * 0.32) * Math.min(1.2, tapeDrive);
+            const y = sh * 0.5 + Math.sin(p + t * 0.7) * (sh * 0.36) * Math.min(1.2, tapeDrive);
+            i === 0 ? sCtx.moveTo(x, y) : sCtx.lineTo(x, y);
+          }
+          sCtx.strokeStyle = cyan;
+          sCtx.lineWidth = 2.2;
+          sCtx.stroke();
+        } else {
+          sCtx.beginPath();
+          for (let x = 0; x <= sw; x += 3) {
+            const u = (x / sw) * Math.PI * 2 * freqRatio + t * 3.2;
+            let sample = Math.sin(u);
+            if (waveMode === 'saw') sample = 2 * ((u / (Math.PI * 2)) % 1) - 1;
+            if (waveMode === 'pulse') sample = Math.sin(u) >= 0 ? 0.85 : -0.85;
+            const y = sh * 0.5 + Math.tanh(sample * tapeDrive) * (sh * 0.34);
+            x === 0 ? sCtx.moveTo(x, y) : sCtx.lineTo(x, y);
+          }
+          sCtx.strokeStyle = brass;
+          sCtx.lineWidth = 2.2;
+          sCtx.stroke();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        lastNow = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
